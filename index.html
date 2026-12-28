@@ -367,8 +367,8 @@ $('#bk').onclick=()=>{if(bs===0)setBook(1)};
 $('#bnext').onclick=()=>setBook(bs+1);$('#bprev').onclick=()=>setBook(bs-1);$('#bback').onclick=()=>{history.length>1?history.back():location.hash='usonoir'};
 document.addEventListener('keydown',e=>{if($('#book').classList.contains('on')){if(e.key==='ArrowRight')setBook(bs+1);if(e.key==='ArrowLeft')setBook(bs-1)}});
 // music
-const TRK={inori:'media/inori.mp3',home:'media/home.mp3',arcana:'media/arcana.mp3',usonoir:'media/usonoir.mp3',decchi:'media/decchi.mp3',hannin:'media/hannin.mp3'};
-const trackFor=k=>{if(k==='prophecy')return 'inori';if(!D[k])return 'home';if(k==='arcana')return 'arcana';if(k==='usonoir')return TRK.usonoir?'usonoir':'home';if(k==='decchi')return 'decchi';return 'hannin'};
+const TRK={inori:'media/inori.mp3',home:'media/home.mp3',arcana:'media/arcana.mp3',usonoir:'media/usonoir.mp3',decchi:'media/decchi.mp3',hannin:'media/hannin.mp3',nijee:'media/nijee.mp3',goemon:'media/goemon.mp3',ageseine:'media/ageseine.mp3'};
+const trackFor=k=>{if(k==='prophecy')return 'inori';if(!D[k])return 'home';if(k==='arcana')return 'arcana';if(k==='usonoir')return TRK.usonoir?'usonoir':'home';if(k==='decchi')return 'decchi';return TRK[k]?k:'hannin'};
 const au=new Audio();au.loop=true;let on=false,ct=null,vol=.6,fh,started=false;
 function fade(to,ms,cb){clearInterval(fh);const f=au.volume,s=performance.now();fh=setInterval(()=>{const p=Math.min(1,(performance.now()-s)/ms);au.volume=f+(to-f)*p;if(p>=1){clearInterval(fh);if(cb)cb()}},40)}
 function btn(){$('#mc').classList.toggle('off',!on);$('#mus').setAttribute('aria-pressed',on)}
