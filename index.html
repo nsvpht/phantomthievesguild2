@@ -367,9 +367,13 @@ $('#bk').onclick=()=>{if(bs===0)setBook(1)};
 $('#bnext').onclick=()=>setBook(bs+1);$('#bprev').onclick=()=>setBook(bs-1);$('#bback').onclick=()=>{history.length>1?history.back():location.hash='usonoir'};
 document.addEventListener('keydown',e=>{if($('#book').classList.contains('on')){if(e.key==='ArrowRight')setBook(bs+1);if(e.key==='ArrowLeft')setBook(bs-1)}});
 // music
-const TRK={inori:'media/inori.mp3',home:'media/home.mp3',arcana:'media/arcana.mp3',usonoir:'media/usonoir.mp3',decchi:'media/decchi.mp3',hannin:'media/hannin.mp3',nijee:'media/nijee.mp3',goemon:'media/goemon.mp3',ageseine:'media/ageseine.mp3'};
-const trackFor=k=>{if(k==='prophecy')return 'inori';if(!D[k])return 'home';if(k==='arcana')return 'arcana';if(k==='usonoir')return TRK.usonoir?'usonoir':'home';if(k==='decchi')return 'decchi';return TRK[k]?k:'hannin'};
+const TRK={inori:'media/inori.mp3',home:'media/home.mp3',arcana:'media/arcana.mp3',usonoir:'media/usonoir.mp3',decchi:'media/decchi.mp3',hannin:'media/hannin.mp3',ageseine:'media/ageseine.mp3',goemon:'media/goemon.mp3',nijee:'media/nijee.mp3'};
+/* OST 임시 교체: false로 바꾸면 기존 곡으로 돌아감 */
+const SWAP=true,SWAPPED=['ageseine','goemon','nijee'];
+const trackFor=k=>{if(SWAP&&SWAPPED.includes(k))return k;if(k==='prophecy')return 'inori';if(!D[k])return 'home';if(k==='arcana')return 'arcana';if(k==='usonoir')return TRK.usonoir?'usonoir':'home';if(k==='decchi')return 'decchi';return 'hannin'};
 const au=new Audio();au.loop=true;let on=false,ct=null,vol=.6,fh,started=false;
+/* 새 곡 파일을 못 읽으면 기존 곡 재생 */
+au.onerror=()=>{if(SWAPPED.includes(ct)){au.src=TRK.hannin;if(on)au.play().then(()=>fade(vol,900)).catch(()=>{})}};
 function fade(to,ms,cb){clearInterval(fh);const f=au.volume,s=performance.now();fh=setInterval(()=>{const p=Math.min(1,(performance.now()-s)/ms);au.volume=f+(to-f)*p;if(p>=1){clearInterval(fh);if(cb)cb()}},40)}
 function btn(){$('#mc').classList.toggle('off',!on);$('#mus').setAttribute('aria-pressed',on)}
 function sync(){if(!on)return;const pv=document.querySelector('#sVid video');if(pv&&!pv.paused)return;const t=trackFor(location.hash.slice(1));
@@ -597,6 +601,105 @@ function tick(){const now=Date.now(),left=Math.max(0,Math.ceil((END-now)/1000));
   for(const k in v)$('#'+k).textContent=String(v[k]).padStart(2,'0');
   if(!left){$('#finT').textContent='막이 내렸습니다';if(before){before=false;toll()}}}
 tick();setInterval(tick,250);
+})();
+</script>
+<style>.cast.four .cm{will-change:transform}@media (max-width:760px){.cast.four{grid-template-columns:repeat(4,1fr)}}
+.melt-dim{position:fixed;inset:0;pointer-events:none;z-index:900;opacity:0;transition:opacity 2s;background:radial-gradient(circle at var(--x) var(--y),#0000 90px,#05020acc 340px)}
+.melt-cv{position:absolute;pointer-events:none;z-index:901}</style>
+<script>
+/* 2027-01-02(한국 시간) 큐어 아르카나·섀도 퇴장 연출 */
+(()=>{
+const AT=Date.parse('2027-01-02T00:00:00+09:00'),PV=!!window.MELT_PREVIEW,KEY='arcanaGone';
+const seen=()=>{try{return !PV&&localStorage.getItem(KEY)==='1'}catch(e){return false}};
+const due=()=>PV||Date.now()>=AT;
+const cast=$('#cast'),btn=cast.querySelector('[data-go="arcana"]');
+let running=false,done=false,hush;
+function erase(){ // 화면과 데이터에서 제거, 남은 네 명은 부드럽게 재정렬
+  if(done)return;done=true;
+  const rest=[...cast.querySelectorAll('.cm')].filter(e=>e!==btn),a=rest.map(e=>e.getBoundingClientRect().left);
+  btn.remove();cast.classList.add('four');delete D.arcana;order.splice(order.indexOf('arcana'),1);
+  rest.forEach((e,i)=>e.animate([{transform:'translateX('+(a[i]-e.getBoundingClientRect().left)+'px)'},{transform:'none'}],{duration:1600,easing:'cubic-bezier(.45,0,.2,1)'}));
+  if(location.hash==='#arcana'){location.hash=''}
+}
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function snapshot(r,dpr){
+  const c=document.createElement('canvas');c.width=r.width*dpr;c.height=r.height*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  const ring=btn.querySelector('.ring').getBoundingClientRect(),img=btn.querySelector('img'),cn=btn.querySelector('.cn');
+  const cx=ring.left-r.left+ring.width/2,cy=ring.top-r.top+ring.height/2,R=ring.width/2;
+  g.save();g.beginPath();g.arc(cx,cy,R-3,0,7);g.clip();
+  const s=Math.max(ring.width/img.naturalWidth,ring.height/img.naturalHeight),iw=img.naturalWidth*s,ih=img.naturalHeight*s;
+  g.drawImage(img,cx-iw/2,cy-ih/2,iw,ih);g.restore();
+  g.strokeStyle='#e0b45a';g.lineWidth=3;g.beginPath();g.arc(cx,cy,R-1.5,0,7);g.stroke();
+  const st=getComputedStyle(cn),nr=cn.getBoundingClientRect(),lh=parseFloat(st.lineHeight)||parseFloat(st.fontSize)*1.3;
+  g.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily;g.fillStyle=st.color;g.textAlign='center';g.textBaseline='middle';
+  cn.innerText.split('\n').forEach((t,i)=>g.fillText(t,nr.left-r.left+nr.width/2,nr.top-r.top+lh*(i+.5)));
+  return c;
+}
+function play(){
+  if(running||done)return;running=true;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){btn.animate([{opacity:1},{opacity:0}],{duration:1500,fill:'forwards'}).onfinish=finish;return}
+  const r=btn.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=r.width,h=r.height,ox=110,oy=90,W=w+220,H=h+300;
+  const src=snapshot(r,dpr),dark=document.createElement('canvas');dark.width=src.width;dark.height=src.height;
+  const dg=dark.getContext('2d');dg.drawImage(src,0,0);dg.globalCompositeOperation='source-atop';
+  const gr=dg.createLinearGradient(0,0,0,dark.height);gr.addColorStop(0,'#2a1140cc');gr.addColorStop(1,'#6a0f2ccc');dg.fillStyle=gr;dg.fillRect(0,0,dark.width,dark.height);
+  const cv=document.createElement('canvas');cv.className='melt-cv';cv.width=W*dpr;cv.height=H*dpr;
+  cv.style.cssText='width:'+W+'px;height:'+H+'px;left:'+(r.left+scrollX-ox)+'px;top:'+(r.top+scrollY-oy)+'px';
+  const dim=document.createElement('div');dim.className='melt-dim';
+  const place=()=>{dim.style.setProperty('--x',(r.left+scrollX+w/2-scrollX)+'px');dim.style.setProperty('--y',(parseFloat(cv.style.top)+oy+h/2-scrollY)+'px')};
+  document.body.append(dim,cv);place();addEventListener('scroll',place,{passive:true});requestAnimationFrame(()=>dim.style.opacity=1);
+  btn.style.visibility='hidden';btn.style.pointerEvents='none';
+  const g=cv.getContext('2d'),N=Math.ceil(w/2),cols=Array.from({length:N},(_,i)=>({d:.5+.5*Math.sin(i*.37)*Math.sin(i*.11+2),v:.55+Math.random()*.45}));
+  const drops=[],petals=Array.from({length:34},()=>({x:Math.random()*w,y:h*(.2+Math.random()*.8),s:4+Math.random()*6,b:5.4+Math.random()*3,p:Math.random()*7,v:14+Math.random()*24}));
+  const t0=performance.now();
+  (function frame(now){
+    const t=(now-t0)/1000;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+    // 마지막 숨 같은 보랏빛 후광
+    const glow=cl(t/2)*cl((11-t)/3),beat=1+.08*Math.pow(Math.max(0,Math.sin(t*(5-cl(t/10)*3.5))),6),hr=w*.95*beat;
+    const hg=g.createRadialGradient(ox+w/2,oy+h*.45,0,ox+w/2,oy+h*.45,hr);hg.addColorStop(0,'rgba(181,123,255,'+.45*glow+')');hg.addColorStop(1,'rgba(106,15,44,0)');g.fillStyle=hg;g.fillRect(0,0,W,H);
+    const stain=cl((t-.6)/3),shake=cl(1-(t-3)/3)*cl(t/1.5),fade=cl((9-t)/3);
+    cols.forEach((c,i)=>{
+      const x=i*2,p=cl((t-2.4-c.d*1.8)/(5*c.v)),e=p*p,twist=Math.sin(t*23+i*.09)*2.4*shake+Math.sin(p*6+i*.13)*5*p;
+      const top=e*h*.95,len=(h-h*.55*e)*(1+1.5*p*(1-p)*c.v),y=oy+top+e*70*c.v;
+      const sx=x*dpr,sw=Math.min(2*dpr,src.width-sx);if(sw<=0||fade<=0)return;
+      const cut=h*.3*e*dpr,dy=Math.min(y,oy+h+100);
+      g.globalAlpha=fade;g.drawImage(src,sx,cut,sw,src.height-cut,ox+x+twist,dy,2.3,len);
+      g.globalAlpha=fade*stain;g.drawImage(dark,sx,cut,sw,dark.height-cut,ox+x+twist,dy,2.3,len);
+      if(p>.15&&p<.9&&Math.random()<.004)drops.push({x:ox+x+twist,y:Math.min(dy+len,oy+h+110),v:20,a:1});
+    });
+    drops.forEach(d=>{d.v+=4;d.y+=d.v/60;d.a-=.008;if(d.a<=0)return;g.globalAlpha=d.a*cl((10-t));g.fillStyle=Math.random()<.5?'#8b3a7a':'#b57bff';
+      g.beginPath();g.ellipse(d.x,d.y,1.6,3+d.v/50,0,0,7);g.fill()});
+    // 흰 백합 꽃잎이 되어 올라감
+    petals.forEach(q=>{const a=t-q.b+1.2;if(a<0)return;const k=cl(a/.8)*cl((11.2-t)/2);g.globalAlpha=k*.9;
+      g.save();g.translate(ox+q.x+Math.sin(a*1.4+q.p)*18,oy+q.y-a*q.v);g.rotate(Math.sin(a+q.p)*1.3);
+      g.shadowColor='#b57bff';g.shadowBlur=10;g.fillStyle='#fbf4e2';g.beginPath();g.moveTo(0,-q.s);g.quadraticCurveTo(q.s*.7,0,0,q.s);g.quadraticCurveTo(-q.s*.7,0,0,-q.s);g.fill();g.restore()});
+    // 마지막 눈물 한 방울과 파문
+    const fy=oy+h+40;
+    if(t>8.6&&t<9.8){const k=(t-8.6)/1.2;g.globalAlpha=1;g.fillStyle='#cfe6ff';g.shadowColor='#6fd8ff';g.shadowBlur=12;g.beginPath();g.ellipse(ox+w/2,oy+h*.3+(fy-oy-h*.3)*k*k,2.4,5,0,0,7);g.fill();g.shadowBlur=0}
+    if(t>9.8)for(let i=0;i<2;i++){const k=cl((t-9.8-i*.35)/1.4);if(k>0&&k<1){g.globalAlpha=1-k;g.strokeStyle='#cfe6ff';g.lineWidth=1.2;g.beginPath();g.ellipse(ox+w/2,fy,8+k*55,2+k*12,0,0,7);g.stroke()}}
+    g.globalAlpha=1;
+    if(t<11.6)requestAnimationFrame(frame);else{cv.remove();dim.style.opacity=0;setTimeout(()=>{dim.remove();removeEventListener('scroll',place)},2000);finish()}
+  })(t0);
+}
+function finish(){clearTimeout(hush);duck(false);erase();cast.style.transition='margin 2s';cast.style.marginBottom='';setTimeout(unlock,1700)}
+// 연출이 끝날 때까지 터치·스크롤·키보드 잠금
+let shield;const EV=['wheel','touchmove','keydown','click'],stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
+function lock(){shield=document.createElement('div');shield.style.cssText='position:fixed;inset:0;z-index:1000;touch-action:none';document.body.appendChild(shield);
+  document.activeElement&&document.activeElement.blur();EV.forEach(n=>addEventListener(n,stop,{capture:true,passive:false}))}
+function unlock(){if(!shield)return;shield.remove();shield=null;EV.forEach(n=>removeEventListener(n,stop,{capture:true}))}
+// 1월 2일 이후 첫 입장: 막이 열리는 시간 없이 바로 연출
+function enter(){
+  if(!due()||seen()){if(due())erase();openCur();return}
+  if(running)return;
+  if(!PV)try{localStorage.setItem(KEY,'1')}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  introDone=true;kick();hush=setTimeout(()=>duck(true),1800); // 녹기 시작할 때 노래 멈춤 (끝나면 이어서 재생)
+  cur.classList.add('open');cur.style.display='none';route();
+  setTimeout(lock,0);
+  cast.style.marginBottom='220px';btn.scrollIntoView({block:'center',behavior:'instant'});
+  requestAnimationFrame(()=>requestAnimationFrame(play));
+}
+cur.onclick=enter;cur.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}};
+if(due()&&seen())erase();
 })();
 </script>
 </body>
