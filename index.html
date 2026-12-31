@@ -603,22 +603,26 @@ function tick(){const now=Date.now(),left=Math.max(0,Math.ceil((END-now)/1000));
 tick();setInterval(tick,250);
 })();
 </script>
-<style>.cast.four .cm{will-change:transform}@media (max-width:760px){.cast.four{grid-template-columns:repeat(4,1fr)}}
+<style>.cast.four .cm{will-change:transform}@media (max-width:760px){.cast.four{grid-template-columns:repeat(4,1fr)}.cast.three{grid-template-columns:repeat(3,1fr)}}
 .melt-dim{position:fixed;inset:0;pointer-events:none;z-index:900;opacity:0;transition:opacity 2s;background:radial-gradient(circle at var(--x) var(--y),#0000 90px,#05020acc 340px)}
 .melt-cv{position:absolute;pointer-events:none;z-index:901}</style>
 <script>
-/* 2027-01-02(한국 시간) 큐어 아르카나·섀도 퇴장 연출 */
+/* 아르카나·섀도의 자리 점령(2027-01-02 12:00 KST까지) → 퇴장 연출 */
 (()=>{
-const AT=Date.parse('2027-01-02T00:00:00+09:00'),PV=!!window.MELT_PREVIEW,KEY='arcanaGone';
+const AT=Date.parse('2027-01-02T12:00:00+09:00'),PV=!!window.MELT_PREVIEW,KEY='arcanaGone';
 const seen=()=>{try{return !PV&&localStorage.getItem(KEY)==='1'}catch(e){return false}};
 const due=()=>PV||Date.now()>=AT;
 const cast=$('#cast'),btn=cast.querySelector('[data-go="arcana"]');
-let running=false,done=false,hush;
-function erase(){ // 화면과 데이터에서 제거, 남은 네 명은 부드럽게 재정렬
+let running=false,done=false,taken=false,started2=false,hush;
+function erase(){ // 아르카나·섀도 제거 후 우소느와르와 데치 어게인 등장
   if(done)return;done=true;
-  const rest=[...cast.querySelectorAll('.cm')].filter(e=>e!==btn),a=rest.map(e=>e.getBoundingClientRect().left);
-  btn.remove();cast.classList.add('four');delete D.arcana;order.splice(order.indexOf('arcana'),1);
-  rest.forEach((e,i)=>e.animate([{transform:'translateX('+(a[i]-e.getBoundingClientRect().left)+'px)'},{transform:'none'}],{duration:1600,easing:'cubic-bezier(.45,0,.2,1)'}));
+  const rest=[...cast.querySelectorAll('.cm')].filter(e=>e!==btn),a=rest.map(e=>e.getBoundingClientRect());
+  btn.remove();
+  const back=taken?[boss,dec]:[];
+  if(taken){taken=false;top1.appendChild(boss);cast.append(dec);cast.classList.remove('three')}
+  cast.classList.add('four');delete D.arcana;order.splice(order.indexOf('arcana'),1);
+  rest.forEach((e,i)=>{if(e===dec&&back.length)return;const r=e.getBoundingClientRect();e.animate([{transform:'translate('+(a[i].left-r.left)+'px,'+(a[i].top-r.top)+'px)'},{transform:'none'}],{duration:1600,easing:'cubic-bezier(.45,0,.2,1)'})});
+  back.forEach(e=>e.animate([{opacity:0,filter:'brightness(2.2) blur(8px)',transform:'scale(.85)'},{opacity:1,filter:'none',transform:'none'}],{duration:1800,easing:'ease-out'}));
   if(location.hash==='#arcana'){location.hash=''}
 }
 const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -686,20 +690,35 @@ let shield;const EV=['wheel','touchmove','keydown','click'],stop=e=>{e.preventDe
 function lock(){shield=document.createElement('div');shield.style.cssText='position:fixed;inset:0;z-index:1000;touch-action:none';document.body.appendChild(shield);
   document.activeElement&&document.activeElement.blur();EV.forEach(n=>addEventListener(n,stop,{capture:true,passive:false}))}
 function unlock(){if(!shield)return;shield.remove();shield=null;EV.forEach(n=>removeEventListener(n,stop,{capture:true}))}
-// 1월 2일 이후 첫 입장: 막이 열리는 시간 없이 바로 연출
+// 점령 상태: 큐어 아르카나·섀도가 우소느와르 자리에, 우소느와르와 데치 어게인은 잠시 사라짐
+const top1=$('#cast1'),boss=document.querySelector('[data-go="usonoir"]'),dec=cast.querySelector('[data-go="decchi"]');
+function clearHash(){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}}
+function bounce(){if(taken&&['usonoir','decchi','prophecy'].includes(location.hash.slice(1))){clearHash();route()}}
+function takeover(){taken=true;
+  boss.remove();dec.remove();top1.appendChild(btn);cast.classList.add('three');bounce()}
+addEventListener('hashchange',bounce);
+const mark=()=>{if(!PV)try{localStorage.setItem(KEY,'1')}catch(e){}};
+function run(){started2=true;mark();
+  lock();cast.style.marginBottom='220px';cast.scrollIntoView({block:'center',behavior:'instant'});
+  setTimeout(play,300);hush=setTimeout(()=>duck(true),2100); // 녹기 시작할 때 노래 멈춤
+}
+// 낮 12시 이후 첫 입장
 function enter(){
-  if(!due()||seen()){if(due())erase();openCur();return}
-  if(running)return;
-  if(!PV)try{localStorage.setItem(KEY,'1')}catch(e){}
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  introDone=true;kick();hush=setTimeout(()=>duck(true),1800); // 녹기 시작할 때 노래 멈춤 (끝나면 이어서 재생)
-  cur.classList.add('open');cur.style.display='none';route();
-  setTimeout(lock,0);
-  cast.style.marginBottom='220px';btn.scrollIntoView({block:'center',behavior:'instant'});
-  requestAnimationFrame(()=>requestAnimationFrame(play));
+  if(!due()||seen()){if(due()){erase()}openCur();return}
+  if(started2)return;
+  clearHash();
+  introDone=true;kick();cur.classList.add('open');cur.style.display='none';route();
+  setTimeout(run,0);
 }
 cur.onclick=enter;cur.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}};
-if(due()&&seen())erase();
+if(due()&&seen())erase();else takeover();
+// 페이지를 켜 둔 채 낮 12시가 된 경우
+const timer=setInterval(()=>{
+  if(done||started2){clearInterval(timer);return}
+  if(!due()||!cur.classList.contains('open')||document.visibilityState!=='visible')return;
+  if(seen()){erase();return}
+  started2=true;clearHash();route();run();
+},1000);
 })();
 </script>
 </body>
