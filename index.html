@@ -606,12 +606,14 @@ tick();setInterval(tick,250);
 .archw #arch[data-k="ageseine"] .sd.on{opacity:1}
 /* 삼면도 몸 중심을 아치 중앙에 맞춤 (앞 / 옆 / 뒤) */
 .archw #arch[data-k="ageseine"] .sd:nth-child(1) img{translate:-4.8% 0}
-.archw #arch[data-k="ageseine"] .sd:nth-child(2) img{translate:-6.5% 0}
+.archw #arch[data-k="ageseine"] .sd:nth-child(2) img{translate:-4.5% 0}
 .archw #arch[data-k="ageseine"] .sd:nth-child(3) img{translate:-5% 0}
 </style>
 <style>.cast.four .cm{will-change:transform}@media (max-width:760px){.cast.four{grid-template-columns:repeat(4,1fr)}.cast.three{grid-template-columns:repeat(3,1fr)}}
 .melt-dim{position:fixed;inset:0;pointer-events:none;z-index:900;opacity:0;transition:opacity 2s;background:radial-gradient(circle at var(--x) var(--y),#0000 90px,#05020acc 340px)}
-.melt-cv{position:absolute;pointer-events:none;z-index:901}</style>
+.melt-cv{position:absolute;pointer-events:none;z-index:901}
+/* 아르카나·섀도 뒷면: 가로 폭 때문에 작아지던 것을 앞·옆 크기에 맞춤 (발 위치 고정) */
+.archw #arch[data-k="arcana"][data-form=""] .sd:nth-child(3) img{scale:1.12;transform-origin:50% 100%}</style>
 <script>
 /* 아르카나·섀도의 자리 점령(2027-01-02 12:00 KST까지) → 퇴장 연출 */
 (()=>{
