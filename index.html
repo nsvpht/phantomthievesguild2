@@ -654,7 +654,9 @@ document.addEventListener('click',e=>{
 /* 아르카나·섀도의 자리 점령(2027-01-02 00:00 KST까지) → 퇴장 연출 */
 (()=>{
 const AT=Date.parse('2027-01-02T00:00:00+09:00'),PV=!!window.MELT_PREVIEW,KEY='arcanaGone';
-const seen=()=>{try{return !PV&&localStorage.getItem(KEY)==='1'}catch(e){return false}};
+// 1월 3일 0시부터는 처음 온 사람에게도 연출 없이 바로 제거
+const END=Date.parse('2027-01-03T00:00:00+09:00');
+const seen=()=>{if(!PV&&Date.now()>=END)return true;try{return !PV&&localStorage.getItem(KEY)==='1'}catch(e){return false}};
 const due=()=>PV||Date.now()>=AT;
 const cast=$('#cast'),btn=cast.querySelector('[data-go="arcana"]');
 let running=false,done=false,taken=false,started2=false,hush;
